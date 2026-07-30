@@ -1,13 +1,39 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, ScrollView } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, ScrollView, Alert } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router'; 
 import { StatusBar } from 'expo-status-bar';
+import { Accelerometer } from 'expo-sensors';
 
 export default function Dashboard() {
     const router = useRouter();
-    
-   
     const { usuarioNome, usuarioId } = useLocalSearchParams();
+
+    // Estado e lógica do Shake to Refresh
+    const [subscription, setSubscription] = useState<any>(null);
+    const SHAKE_THRESHOLD = 1.8;
+
+    const subscribe = () => {
+        Accelerometer.setUpdateInterval(100);
+        const sub = Accelerometer.addListener((accelerometerData) => {
+            const { x, y, z } = accelerometerData;
+            const totalAcceleration = Math.sqrt(x * x + y * y + z * z);
+
+            if (totalAcceleration > SHAKE_THRESHOLD) {
+                Alert.alert("Sincronizando...", "Buscando novas doações e eventos no servidor!");
+            }
+        });
+        setSubscription(sub);
+    };
+
+    const unsubscribe = () => {
+        subscription && subscription.remove();
+        setSubscription(null);
+    };
+
+    useEffect(() => {
+        subscribe();
+        return () => unsubscribe();
+    }, []);
 
     return (
         <SafeAreaView style={styles.container}>
@@ -24,19 +50,25 @@ export default function Dashboard() {
                     <View style={{ padding: 20 }}> 
                         <Text style={styles.cardTitle}>Impacto de Hoje</Text>
                         <Text style={styles.cardValue}>+15 Vidas Transformadas</Text>
-                        <Text style={styles.cardSubtitle}>Continue fazendo a diferença!</Text>
+                        <Text style={styles.cardSubtitle}>💡 Chacoalhe o celular para atualizar!</Text>
                     </View>
                 </View>
 
                 <Text style={styles.sectionTitle}>Ações Rápidas</Text>
 
                 <View style={styles.menuGrid}>
-                    <TouchableOpacity style={styles.menuItem}>
+                    <TouchableOpacity 
+                        style={styles.menuItem} 
+                        onPress={() => router.push('/evento')}
+                    >
                         <Text style={styles.menuIcon}>🗓️</Text>
                         <Text style={styles.menuLabel}>Ver Eventos</Text>
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={styles.menuItem}>
+                    <TouchableOpacity 
+                        style={styles.menuItem} 
+                        onPress={() => router.push('/doacao')}
+                    >
                         <Text style={styles.menuIcon}>🎁</Text>
                         <Text style={styles.menuLabel}>Nova Doação</Text>
                     </TouchableOpacity>
@@ -44,7 +76,7 @@ export default function Dashboard() {
 
                 <TouchableOpacity
                     style={styles.profileButton}
-                    onPress={() => console.log('Perfil de:', usuarioNome)}
+                    onPress={() => router.push('/perfil')}
                 >
                     <Text style={styles.profileButtonText}>Meu Perfil de Voluntário</Text>
                 </TouchableOpacity>
@@ -107,7 +139,7 @@ const styles = StyleSheet.create({
     cardSubtitle: {
         color: '#FFF',
         fontSize: 12,
-        opacity: 0.8,
+        opacity: 0.9,
     },
     sectionTitle: {
         fontSize: 18,
